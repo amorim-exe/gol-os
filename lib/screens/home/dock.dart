@@ -23,7 +23,8 @@ class Dock extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Expanded(flex: 5, child: _MediaControls()),
+          // Both sides get the same width so the shortcuts sit in the exact center.
+          const Expanded(child: _MediaControls()),
           const SizedBox(width: 8),
           for (final (icon, label, route) in const [
             (Icons.music_note, 'Música', '/music'),
@@ -33,7 +34,7 @@ class Dock extends StatelessWidget {
           ])
             _DockButton(icon: icon, label: label, route: route),
           const SizedBox(width: 8),
-          const Expanded(flex: 3, child: _Status()),
+          const Expanded(child: _Status()),
         ],
       ),
     );

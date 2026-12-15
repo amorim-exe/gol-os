@@ -63,7 +63,7 @@ class SettingsScreen extends StatelessWidget {
             ),
             const _Header('Sobre'),
             const ListTile(
-              title: Text('G5 OS'),
+              title: Text('Gol'),
               subtitle: Text('Versão $appVersion · sistema para a multimídia do Gol G5'),
             ),
           ],

@@ -88,7 +88,7 @@ class ObdService extends ChangeNotifier {
   /// Paired devices, adapters first.
   Future<List<BtDevice>> pairedDevices() async {
     if (!await _transport.ensurePermission()) {
-      throw const ObdException('Permita o acesso ao Bluetooth para o G5 OS.');
+      throw const ObdException('Permita o acesso ao Bluetooth para o Gol.');
     }
     if (!await _transport.isEnabled()) {
       throw const ObdException('Ligue o Bluetooth da central.');
@@ -119,7 +119,7 @@ class ObdService extends ChangeNotifier {
     _set(ObdState.connecting);
     try {
       if (!await _transport.ensurePermission()) {
-        throw const ObdException('Permita o acesso ao Bluetooth para o G5 OS.');
+        throw const ObdException('Permita o acesso ao Bluetooth para o Gol.');
       }
       await _transport.connect(device.address);
       _closedSub ??= _transport.closed.listen((_) => _onLinkLost());

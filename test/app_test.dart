@@ -47,7 +47,7 @@ void main() {
 
   testWidgets('dashboard shows clock, city, dock and honest empty readings', (tester) async {
     await boot(tester);
-    expect(find.textContaining('São Paulo · '), findsOneWidget);
+    expect(find.text('São Paulo'), findsOneWidget);
     for (final label in ['Música', 'Mapas', 'Carro', 'Config']) {
       expect(find.text(label), findsOneWidget);
     }
@@ -56,8 +56,9 @@ void main() {
     expect(find.text('OBD'), findsOneWidget);
     // No GPS fix and no OBD-II yet: gauges show a dash, not made-up numbers.
     expect(find.text('Procurando GPS'), findsOneWidget);
-    expect(find.text('—'), findsNWidgets(5)); // speed, rpm, battery, engine, oil
-    expect(find.text('Registre a troca de óleo na tela Carro'), findsOneWidget);
+    expect(find.text('—'), findsNWidgets(4)); // speed, rpm, battery, engine
+    // Oil change lives on the Car screen only.
+    expect(find.textContaining('óleo'), findsNothing);
   });
 
   testWidgets('dashboard shows live GPS speed and trip distance', (tester) async {
@@ -79,13 +80,6 @@ void main() {
     expect(find.text('GPS ativo'), findsOneWidget);
     expect(find.text('60'), findsWidgets); // km/h on the dial (and max)
     expect(find.text('1,1'), findsOneWidget); // ~1.1 km driven
-  });
-
-  testWidgets('dashboard flags an overdue oil change', (tester) async {
-    await boot(tester, {'lastOilChangeKm': 100000, 'odometerKm': 111000});
-    expect(find.text('Troca atrasada'), findsOneWidget);
-    expect(find.text('-1.000'), findsOneWidget);
-    expect(find.text('0%'), findsOneWidget);
   });
 
   testWidgets('music screen with an empty library explains how to add songs', (tester) async {

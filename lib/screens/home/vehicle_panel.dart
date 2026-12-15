@@ -2,9 +2,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/format.dart';
 import '../../core/theme.dart';
+import '../../service/obd_service.dart';
 import '../../service/service_locator.dart';
 import '../../service/trip_service.dart';
-import '../../service/vehicle_service.dart';
 import '../../widgets/car_view.dart';
 import '../../widgets/panel.dart';
 import '../../widgets/ticker.dart';
@@ -56,9 +56,7 @@ class VehiclePanel extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 12),
-              _Readings(vehicle: sl.vehicle),
-              const SizedBox(height: 12),
-              _OilLife(vehicle: sl.vehicle),
+              const _Readings(),
             ],
           );
         },
@@ -81,13 +79,25 @@ class _Clock extends StatelessWidget {
         return Row(
           mainAxisAlignment: MainAxisAlignment.end,
           children: [
+            // City and date on two short lines so neither gets cut off.
             Flexible(
-              child: Text(
-                '${settings.city} · ${formatShortDate(now)}',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.right,
-                style: const TextStyle(fontSize: 14, color: G5Theme.textMuted),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    settings.city,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                  ),
+                  Text(
+                    formatShortDate(now),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 13, color: G5Theme.textMuted),
+                  ),
+                ],
               ),
             ),
             const SizedBox(width: 12),
@@ -145,20 +155,16 @@ class _Digits extends StatelessWidget {
 }
 
 class _Readings extends StatelessWidget {
-  final VehicleService vehicle;
-
-  const _Readings({required this.vehicle});
+  const _Readings();
 
   @override
   Widget build(BuildContext context) {
-    final left = vehicle.kmToOilChange;
-    final oilColor = switch (vehicle.oilStatus) {
-      MaintenanceStatus.ok => G5Theme.ok,
-      MaintenanceStatus.soon => G5Theme.warn,
-      MaintenanceStatus.overdue => G5Theme.danger,
-      MaintenanceStatus.unknown => G5Theme.textMuted,
-    };
-    final obd = ServiceLocator().obd.data;
+    final service = ServiceLocator().obd;
+    // Listens itself: as a const child, the parent's rebuilds skip it.
+    return ListenableBuilder(listenable: service, builder: (context, _) => _row(service.data));
+  }
+
+  Widget _row(ObdData obd) {
     final battery = obd.batteryV;
     final coolant = obd.coolantC;
     return Row(
@@ -178,14 +184,6 @@ class _Readings extends StatelessWidget {
             value: coolant == null ? '—' : coolant.round().toString(),
             unit: '°C',
             color: coolant != null && coolant >= 105 ? G5Theme.danger : null,
-          ),
-        ),
-        Expanded(
-          child: _Reading(
-            label: 'Troca de óleo',
-            value: left == null ? '—' : formatKm(left).replaceAll(' km', ''),
-            unit: 'km',
-            color: oilColor,
           ),
         ),
       ],
@@ -230,65 +228,4 @@ class _Reading extends StatelessWidget {
       ),
     ],
   );
-}
-
-class _OilLife extends StatelessWidget {
-  final VehicleService vehicle;
-
-  const _OilLife({required this.vehicle});
-
-  @override
-  Widget build(BuildContext context) {
-    final used = vehicle.oilLifeUsed;
-    final status = vehicle.oilStatus;
-    final color = switch (status) {
-      MaintenanceStatus.overdue => G5Theme.danger,
-      MaintenanceStatus.soon => G5Theme.warn,
-      _ => G5Theme.ok,
-    };
-    final caption = switch (status) {
-      MaintenanceStatus.overdue => 'Troca atrasada',
-      MaintenanceStatus.soon => 'Troca em breve',
-      MaintenanceStatus.ok => 'Próxima troca em ${formatKm(vehicle.nextOilChangeKm!)}',
-      MaintenanceStatus.unknown => 'Registre a troca de óleo na tela Carro',
-    };
-    return InkWell(
-      borderRadius: BorderRadius.circular(10),
-      onTap: () => Navigator.pushNamed(context, '/car'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Icon(Icons.oil_barrel, size: 18, color: used == null ? G5Theme.textMuted : color),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  caption,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-                ),
-              ),
-              if (used != null)
-                Text(
-                  '${(100 - used * 100).clamp(0, 100).round()}%',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: color),
-                ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(6),
-            child: LinearProgressIndicator(
-              minHeight: 8,
-              value: used == null ? 0 : (1 - used).clamp(0.0, 1.0),
-              color: color,
-              backgroundColor: Colors.white.withValues(alpha: 0.08),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }

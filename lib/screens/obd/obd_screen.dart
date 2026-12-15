@@ -257,7 +257,7 @@ class _LiveData extends StatelessWidget {
                   ),
                 const Divider(height: 28),
                 const Text(
-                  'Somente leitura: o G5 OS bloqueia qualquer comando que altere o carro, '
+                  'Somente leitura: o Gol bloqueia qualquer comando que altere o carro, '
                   'como apagar códigos de erro.\n'
                   'Se o carro for ficar parado por dias, tire o adaptador da tomada OBD: '
                   'ele continua ligado e pode descarregar a bateria.\n'

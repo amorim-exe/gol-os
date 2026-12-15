@@ -50,7 +50,7 @@ Para um APK menor, gere um por arquitetura (`flutter build apk --release --split
 
 Copie o APK para um pendrive, abra-o na multimídia e permita a instalação de fontes desconhecidas.
 
-**Usar como tela inicial:** o G5 OS se registra como launcher. Ao apertar o botão Home, o Android pergunta qual tela inicial usar; escolha *G5 OS* e *Sempre*. Para voltar ao launcher original, limpe os padrões do G5 OS em Configurações do Android › Apps.
+**Usar como tela inicial:** o app (instalado com o nome *Gol*) se registra como launcher. Ao apertar o botão Home, o Android pergunta qual tela inicial usar; escolha *Gol* e *Sempre*. Para voltar ao launcher original, limpe os padrões do Gol em Configurações do Android › Apps.
 
 > O APK de release ainda é assinado com a chave de debug. Isso basta para instalar por pendrive, mas não para publicar em loja.
 

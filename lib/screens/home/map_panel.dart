@@ -79,12 +79,12 @@ class _MapPanelState extends State<MapPanel> {
                       },
                     ),
                     children: [
+                      // Standard OpenStreetMap tiles (no API key), darkened by
+                      // inverting their colors.
                       TileLayer(
-                        urlTemplate:
-                            'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
-                        subdomains: const ['a', 'b', 'c', 'd'],
+                        urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                         userAgentPackageName: 'com.example.golmulti',
-                        retinaMode: RetinaMode.isHighDensity(context),
+                        tileBuilder: darkModeTileBuilder,
                       ),
                       if (pos != null)
                         MarkerLayer(
@@ -93,7 +93,7 @@ class _MapPanelState extends State<MapPanel> {
                           ],
                         ),
                       SimpleAttributionLayer.singleLink(
-                        text: '© OpenStreetMap © CARTO',
+                        text: '© OpenStreetMap',
                         textStyle: const TextStyle(fontSize: 10),
                         backgroundColor: const Color(0x99000000),
                       ),

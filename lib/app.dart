@@ -18,7 +18,7 @@ class G5OS extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'G5 OS',
+      title: 'Gol',
       theme: G5Theme.build(),
       initialRoute: '/',
       routes: {
