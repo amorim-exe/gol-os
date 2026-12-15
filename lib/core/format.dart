@@ -79,3 +79,9 @@ const _shortWeekdays = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
 /// "Ter, 15 dez"
 String formatShortDate(DateTime t) =>
     '${_shortWeekdays[t.weekday - 1]}, ${t.day} ${_shortMonths[t.month - 1]}';
+
+/// "dezembro"
+String monthName(DateTime t) => _months[t.month - 1];
+
+/// "Terça-feira"
+String weekdayName(DateTime t) => _weekdays[t.weekday - 1];

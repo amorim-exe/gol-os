@@ -25,6 +25,14 @@ Future<void> main() async {
   sl.obd.autoConnect(); // reconnects to the last OBD-II adapter, if any
   sl.externalMedia.start(); // phone music over Bluetooth, Spotify...
 
+  // Weather for the map layout, where the car is (rounded to ~1 km).
+  void followWeather() {
+    final at = sl.trip.position;
+    if (at != null) sl.weather.track(at.latitude, at.longitude);
+  }
+
+  sl.trip.addListener(followWeather);
+
   void applyWakelock() => WakelockPlus.toggle(enable: sl.settings.keepScreenOn);
   applyWakelock();
   sl.settings.addListener(applyWakelock);

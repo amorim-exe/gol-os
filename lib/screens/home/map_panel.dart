@@ -10,7 +10,10 @@ import '../maps/maps_screen.dart';
 
 /// Live dark map centered on the car, with a shortcut to start navigation.
 class MapPanel extends StatefulWidget {
-  const MapPanel({super.key});
+  /// Show the current speed in a bubble over the map (map-first layout).
+  final bool showSpeed;
+
+  const MapPanel({super.key, this.showSpeed = false});
 
   @override
   State<MapPanel> createState() => _MapPanelState();
@@ -101,7 +104,8 @@ class _MapPanelState extends State<MapPanel> {
                   )
                 : const ColoredBox(color: Color(0xFF111316)),
           ),
-          Positioned(top: 12, left: 12, right: 12, child: _NavCard()),
+          Positioned(top: 12, left: 12, right: widget.showSpeed ? 104 : 12, child: _NavCard()),
+          if (widget.showSpeed) const Positioned(top: 12, right: 12, child: _SpeedBubble()),
           if (_sl.trip.status != GpsStatus.active)
             Positioned(
               left: 12,
@@ -197,6 +201,43 @@ class _NavCard extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Current speed: the car's sensor via OBD-II, else the GPS.
+class _SpeedBubble extends StatelessWidget {
+  const _SpeedBubble();
+
+  @override
+  Widget build(BuildContext context) {
+    final sl = ServiceLocator();
+    return ListenableBuilder(
+      listenable: Listenable.merge([sl.trip, sl.obd]),
+      builder: (context, _) {
+        final gps = sl.trip.status == GpsStatus.active ? sl.trip.speedKmh : null;
+        final speed = sl.obd.data.speedKmh ?? gps;
+        return Container(
+          width: 80,
+          height: 80,
+          decoration: BoxDecoration(
+            color: const Color(0xF0111316),
+            shape: BoxShape.circle,
+            border: Border.all(color: Colors.white.withValues(alpha: 0.85), width: 3),
+            boxShadow: const [BoxShadow(color: Color(0x99000000), blurRadius: 12)],
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                speed == null ? '—' : speed.round().toString(),
+                style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, height: 1),
+              ),
+              const Text('km/h', style: TextStyle(fontSize: 12, color: G5Theme.textMuted)),
+            ],
+          ),
+        );
+      },
     );
   }
 }

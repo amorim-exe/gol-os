@@ -5,6 +5,7 @@ import 'package:golmulti/app.dart';
 import 'package:golmulti/obd/obd_transport.dart';
 import 'package:golmulti/service/navigation_launcher.dart';
 import 'package:golmulti/service/service_locator.dart';
+import 'package:golmulti/service/settings_service.dart';
 import 'package:golmulti/service/trip_service.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -279,5 +280,51 @@ void main() {
 
     expect(find.text('Adicionar foto'), findsNothing);
     expect(find.byWidgetPredicate((w) => w is Image && w.image is FileImage), findsOneWidget);
+  });
+
+  testWidgets('map layout: big map, date, weather, music and icon bar', (tester) async {
+    await boot(tester, {'dashboardLayout': 'map'});
+
+    expect(find.text('Para onde?'), findsOneWidget);
+    expect(find.text('km/h'), findsOneWidget);
+    expect(find.text('CLIMA'), findsOneWidget);
+    expect(find.text('Nenhuma música'), findsOneWidget);
+    expect(find.byTooltip('Configurações'), findsNothing);
+    expect(find.text('Adicionar foto'), findsNothing, reason: 'classic panels hidden');
+
+    // Phone music shows in the big card and the buttons control the phone.
+    await ServiceLocator().externalMedia.start();
+    media.controller.add(FakeExternalMedia.bluetoothTrack());
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Tempo Perdido'), findsOneWidget);
+    expect(find.text('Música BT'), findsOneWidget);
+    await tester.tap(find.byTooltip('Próxima'));
+    expect(media.commands, ['next']);
+
+    // Drag the progress to the middle: the phone jumps to 2:30.
+    await tester.tap(find.byType(Slider));
+    await tester.pump();
+    expect(media.commands.last, 'seek:150000');
+
+    await tester.tap(find.byTooltip('Config'));
+    await tester.pumpAndSettle();
+    expect(find.text('Layout da tela inicial'), findsOneWidget);
+  });
+
+  testWidgets('settings switch the home layout', (tester) async {
+    await boot(tester);
+    expect(find.text('Adicionar foto'), findsOneWidget);
+
+    await tester.tap(find.text('Config'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mapa'));
+    await tester.pumpAndSettle();
+    expect(ServiceLocator().settings.dashboardLayout, DashboardLayout.map);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('CLIMA'), findsOneWidget);
+    expect(find.text('Adicionar foto'), findsNothing);
   });
 }

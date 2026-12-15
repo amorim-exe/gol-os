@@ -23,6 +23,32 @@ class SettingsScreen extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           children: [
             const _Header('Painel'),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Layout da tela inicial', style: TextStyle(fontSize: 18)),
+                  const SizedBox(height: 8),
+                  SegmentedButton<DashboardLayout>(
+                    segments: const [
+                      ButtonSegment(
+                        value: DashboardLayout.classic,
+                        icon: Icon(Icons.dashboard),
+                        label: Text('Completo'),
+                      ),
+                      ButtonSegment(
+                        value: DashboardLayout.map,
+                        icon: Icon(Icons.map),
+                        label: Text('Mapa'),
+                      ),
+                    ],
+                    selected: {s.dashboardLayout},
+                    onSelectionChanged: (v) => s.setDashboardLayout(v.first),
+                  ),
+                ],
+              ),
+            ),
             SwitchListTile(
               title: const Text('Relógio 24 horas'),
               value: s.use24h,
