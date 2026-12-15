@@ -1,0 +1,144 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:golmulti/app.dart';
+import 'package:golmulti/service/navigation_launcher.dart';
+import 'package:golmulti/service/service_locator.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() {
+  final launched = <Uri>[];
+
+  Future<void> boot(WidgetTester tester, [Map<String, Object> prefs = const {}]) async {
+    // Typical 1024x600 head unit, landscape.
+    tester.view.physicalSize = const Size(1024, 600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    SharedPreferences.setMockInitialValues(prefs);
+    launched.clear();
+    await ServiceLocator().init(
+      prefs: await SharedPreferences.getInstance(),
+      navigation: NavigationLauncher(
+        launch: (uri) async {
+          launched.add(uri);
+          return true;
+        },
+      ),
+    );
+    await tester.pumpWidget(const G5OS());
+    await tester.pump();
+  }
+
+  testWidgets('dashboard shows clock, city and the four shortcuts', (tester) async {
+    await boot(tester);
+    expect(find.text('São Paulo'), findsOneWidget);
+    expect(find.text('G5 OS'), findsOneWidget);
+    for (final label in ['Música', 'Mapas', 'Carro', 'Config']) {
+      expect(find.text(label), findsOneWidget);
+    }
+    expect(find.textContaining(RegExp(r'^\d{2}:\d{2}$')), findsOneWidget);
+  });
+
+  testWidgets('dashboard warns when the oil change is overdue', (tester) async {
+    await boot(tester, {'lastOilChangeKm': 100000, 'odometerKm': 111000});
+    expect(find.text('Troca de óleo atrasada em 1.000 km'), findsOneWidget);
+  });
+
+  testWidgets('music screen with an empty library explains how to add songs', (tester) async {
+    await boot(tester);
+    await tester.tap(find.text('Música'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Nenhuma música ainda'), findsOneWidget);
+    expect(find.text('Adicionar'), findsOneWidget);
+  });
+
+  testWidgets('music screen lists stored tracks and favorites', (tester) async {
+    await boot(tester, {
+      'tracks':
+          '[{"id":"1","createdAt":"2026-01-01T00:00:00.000","updatedAt":"2026-01-01T00:00:00.000",'
+          '"title":"Tempo Perdido","artist":"Legião Urbana","filePath":"/x.mp3","isFavorite":true}]',
+    });
+    await tester.tap(find.text('Música'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tempo Perdido'), findsOneWidget);
+    expect(find.text('Legião Urbana'), findsOneWidget);
+
+    await tester.tap(find.text('Favoritas'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tempo Perdido'), findsOneWidget);
+  });
+
+  testWidgets('create a playlist from the music screen', (tester) async {
+    await boot(tester);
+    await tester.tap(find.text('Música'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Playlists'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Nova playlist'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Viagem');
+    await tester.tap(find.text('Criar'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Viagem'), findsOneWidget); // playlist screen title
+    expect(ServiceLocator().playlists.playlists.single.name, 'Viagem');
+  });
+
+  testWidgets('maps opens the chosen app with the destination', (tester) async {
+    await boot(tester);
+    await tester.tap(find.text('Mapas'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Waze'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Ibirapuera');
+    await tester.tap(find.text('Ir'));
+    await tester.pumpAndSettle();
+
+    expect(launched.single.host, 'waze.com');
+    expect(launched.single.queryParameters['q'], 'Ibirapuera');
+  });
+
+  testWidgets('maps asks for the home address once, then saves it', (tester) async {
+    await boot(tester);
+    await tester.tap(find.text('Mapas'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Casa'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'Rua A, 10');
+    await tester.tap(find.text('Salvar'));
+    await tester.pumpAndSettle();
+
+    expect(ServiceLocator().settings.homeAddress, 'Rua A, 10');
+    expect(launched.single.queryParameters['destination'], 'Rua A, 10');
+  });
+
+  testWidgets('car screen records an oil change', (tester) async {
+    await boot(tester);
+    await tester.tap(find.text('Carro'));
+    await tester.pumpAndSettle();
+    expect(find.text('Registre a última troca'), findsOneWidget);
+
+    await tester.tap(find.text('Registrar troca'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '120000');
+    await tester.tap(find.text('Salvar'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Faltam 10.000 km'), findsOneWidget);
+    expect(find.text('120.000 km'), findsOneWidget);
+  });
+
+  testWidgets('settings switch the clock to 12 hours', (tester) async {
+    await boot(tester);
+    await tester.tap(find.text('Config'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Relógio 24 horas'));
+    await tester.pumpAndSettle();
+    expect(ServiceLocator().settings.use24h, isFalse);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.textContaining(RegExp(r'(AM|PM)$')), findsOneWidget);
+  });
+}

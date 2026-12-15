@@ -5,11 +5,7 @@ abstract class BaseEntity extends Equatable {
   final DateTime createdAt;
   final DateTime updatedAt;
 
-  const BaseEntity({
-    required this.id,
-    required this.createdAt,
-    required this.updatedAt,
-  });
+  const BaseEntity({required this.id, required this.createdAt, required this.updatedAt});
 
   @override
   List<Object?> get props => [id, createdAt, updatedAt];

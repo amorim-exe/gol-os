@@ -1,5 +1,5 @@
 name: golmulti
-description: "A new Flutter project."
+description: "G5 OS - sistema para a multimídia Android do Gol G5."
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 version: 1.0.0+1
 
@@ -11,6 +11,14 @@ dependencies:
     sdk: flutter
   cupertino_icons: ^1.0.8
   equatable: ^2.0.5
+  just_audio: ^0.10.6
+  file_picker: ^13.6.3
+  shared_preferences: ^2.5.6
+  url_launcher: ^6.3.3
+  wakelock_plus: ^1.8.2
+  path: ^1.9.1
+  path_provider: ^2.1.6
+  material_ui: ^1.14.0
 
 dev_dependencies:
   flutter_test:

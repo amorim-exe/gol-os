@@ -1,72 +1,88 @@
 # G5 OS
 
-Sistema automotivo customizado desenvolvido para a multimídia Android de um Volkswagen Gol G5.
+Sistema automotivo customizado para a multimídia Android de um Volkswagen Gol G5, feito do zero com Flutter.
 
-O objetivo do projeto é transformar a central multimídia original em uma interface mais moderna, funcional e extensível, construída do zero com Flutter.
-
----
-
-## Objetivo
-
-Criar um sistema leve e responsivo para uso dentro do carro, com foco em:
-
-- Interface simples e legível durante a condução
-- Navegação rápida por toque
-- Evolução contínua com novas funcionalidades
-- Integração futura com dados do veículo
+Ele substitui a interface original por um painel escuro, com letras grandes e botões fáceis de acertar com o carro em movimento.
 
 ---
 
-## Plataforma alvo
+## Funcionalidades (v1.0)
 
-- Multimídia Android (API 28+ / Android 9+)
-- Instalação via APK
-- Hardware com Wi-Fi, Bluetooth e GPS
+**Painel (tela inicial)**
+- Relógio ao vivo (24 h ou 12 h), cidade e data por extenso
+- Atalhos grandes para Música, Mapas, Carro e Configurações
+- Mini player com a música atual
+- Aviso quando a troca de óleo está perto ou atrasada
 
----
+**Música**
+- Importa arquivos de áudio do aparelho ou de um pendrive (mp3, m4a, aac, flac, wav, ogg, opus)
+- Os arquivos são copiados para o armazenamento do app, então continuam tocando depois de reiniciar
+- Artista e título lidos do nome do arquivo (`Artista - Título.mp3`); dá para editar
+- Player com anterior/próxima, aleatório, repetir (todas / uma) e barra de progresso
+- Favoritas, mais tocadas, busca e playlists (criar, renomear, reordenar, apagar)
 
-## Tecnologias
+**Mapas**
+- Abre o Google Maps ou o Waze, conforme a sua escolha
+- Busca de destino e atalhos para Casa e Trabalho (o endereço é pedido no primeiro toque)
 
-- Flutter
-- Dart
-- Android (APK standalone)
+**Carro**
+- Hodômetro (digitado manualmente)
+- Controle da troca de óleo: última troca, próxima troca, intervalo configurável e status
+- Tempo desde que o sistema ligou
 
-Possíveis integrações futuras:
-- OBD-II via Bluetooth
-- APIs de clima e navegação
-- Telemetria do veículo
+**Configurações**
+- Relógio 24 h, manter a tela ligada, cidade exibida, aplicativo de mapas e endereços salvos
 
----
-
-## Estado atual (v0.1)
-
-A primeira versão do G5 OS inclui:
-
-- Relógio em tempo real
-- Data atual
-- Layout em modo paisagem
-- Interface inicial de painel
-- Botões de acesso rápido para:
-    - Música
-    - Mapas
-    - Informações do carro
-    - Configurações
+Tudo fica salvo no aparelho; não precisa de internet, a não ser para a navegação.
 
 ---
 
-## Conceito
+## Instalação na multimídia
 
-O G5 OS é um experimento de desenvolvimento de um sistema automotivo personalizado, construído sobre uma multimídia Android comum.
+Requisitos: Android 9+ (API 28), tela em modo paisagem.
 
-A ideia é explorar como um carro antigo pode ter uma experiência digital mais moderna através de software próprio.
+```bash
+flutter build apk --release
+# APK em build/app/outputs/flutter-apk/app-release.apk
+```
+
+Para um APK menor, gere um por arquitetura (`flutter build apk --release --split-per-abi`) e instale o `armeabi-v7a` ou o `arm64-v8a`, de acordo com o processador da central.
+
+Copie o APK para um pendrive, abra-o na multimídia e permita a instalação de fontes desconhecidas.
+
+**Usar como tela inicial:** o G5 OS se registra como launcher. Ao apertar o botão Home, o Android pergunta qual tela inicial usar; escolha *G5 OS* e *Sempre*. Para voltar ao launcher original, limpe os padrões do G5 OS em Configurações do Android › Apps.
+
+> O APK de release ainda é assinado com a chave de debug. Isso basta para instalar por pendrive, mas não para publicar em loja.
 
 ---
 
-## Status
+## Desenvolvimento
 
-Em desenvolvimento inicial.
+```bash
+flutter pub get
+flutter analyze
+flutter test
+flutter run
+```
 
-Primeiro marco: rodar como APK funcional na multimídia do carro.
+Estrutura de `lib/`:
+
+| Pasta | Conteúdo |
+|---|---|
+| `entity/` | Faixa e playlist (com serialização JSON) |
+| `repository/` | Persistência em `shared_preferences` |
+| `service/` | Biblioteca, playlists, player (`just_audio`), configurações, veículo, navegação |
+| `screens/` | Painel, Música, Mapas, Carro, Configurações |
+| `widgets/` | Componentes compartilhados (mini player, botões grandes, diálogos) |
+| `core/` | Tema e formatação |
+
+---
+
+## Próximos passos
+
+- OBD-II via Bluetooth para ler hodômetro, rotação, temperatura e consumo de verdade
+- Clima atual no painel
+- Tocar música em segundo plano com controles na notificação
 
 ---
 
