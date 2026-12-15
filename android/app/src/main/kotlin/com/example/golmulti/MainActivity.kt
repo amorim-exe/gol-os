@@ -6,12 +6,14 @@ import io.flutter.embedding.engine.FlutterEngine
 class MainActivity : FlutterActivity() {
     private var bluetooth: BluetoothSerial? = null
     private var media: ExternalMedia? = null
+    private var system: SystemControls? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         val messenger = flutterEngine.dartExecutor.binaryMessenger
         bluetooth = BluetoothSerial(this, messenger)
         media = ExternalMedia(this, messenger)
+        system = SystemControls(this, messenger)
     }
 
     override fun onResume() {

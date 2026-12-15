@@ -67,6 +67,13 @@
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
         </intent>
+        <!-- Apps the notch can open, when installed. -->
+        <package android:name="com.waze"/>
+        <package android:name="com.google.android.apps.maps"/>
+        <package android:name="com.spotify.music"/>
+        <package android:name="com.google.android.apps.youtube.music"/>
+        <package android:name="com.google.android.youtube"/>
+        <package android:name="com.deezer.android.app"/>
         <!-- Opening Google Maps / Waze links (url_launcher). -->
         <intent>
             <action android:name="android.intent.action.VIEW"/>

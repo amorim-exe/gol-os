@@ -13,12 +13,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'fake_location.dart';
 import 'fake_media.dart';
 import 'fake_obd.dart';
+import 'fake_system.dart';
 
 void main() {
   final launched = <Uri>[];
   late FakeLocation gps;
   late FakeElm obdFake;
   late FakeExternalMedia media;
+  late FakeSystem system;
 
   Future<void> boot(
     WidgetTester tester, [
@@ -35,11 +37,13 @@ void main() {
     gps = FakeLocation();
     obdFake = FakeElm(available: obdAvailable);
     media = FakeExternalMedia();
+    system = FakeSystem();
     await ServiceLocator().init(
       prefs: await SharedPreferences.getInstance(),
       location: gps,
       obdTransport: obdFake,
       externalMediaSource: media,
+      systemControls: system,
       liveMap: false,
       navigation: NavigationLauncher(
         launch: (uri) async {
@@ -107,12 +111,12 @@ void main() {
     });
     await tester.tap(find.text('Música'));
     await tester.pumpAndSettle();
-    expect(find.text('Tempo Perdido'), findsOneWidget);
+    expect(find.text('Tempo Perdido'), findsWidgets);
     expect(find.text('Legião Urbana'), findsOneWidget);
 
     await tester.tap(find.text('Favoritas'));
     await tester.pumpAndSettle();
-    expect(find.text('Tempo Perdido'), findsOneWidget);
+    expect(find.text('Tempo Perdido'), findsWidgets);
   });
 
   testWidgets('create a playlist from the music screen', (tester) async {
@@ -250,7 +254,7 @@ void main() {
     await tester.tap(find.text('TEMPO PERDIDO'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
-    expect(find.text('Tempo Perdido'), findsOneWidget);
+    expect(find.text('Tempo Perdido'), findsWidgets);
     expect(find.text('Música BT'), findsOneWidget);
     expect(find.text('5:00'), findsOneWidget);
   });
@@ -297,7 +301,7 @@ void main() {
     media.controller.add(FakeExternalMedia.bluetoothTrack());
     await tester.pump();
     await tester.pump();
-    expect(find.text('Tempo Perdido'), findsOneWidget);
+    expect(find.text('Tempo Perdido'), findsWidgets);
     expect(find.text('Música BT'), findsOneWidget);
     await tester.tap(find.byTooltip('Próxima'));
     expect(media.commands, ['next']);
@@ -326,5 +330,49 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('CLIMA'), findsOneWidget);
     expect(find.text('Adicionar foto'), findsNothing);
+  });
+
+  testWidgets('notch: hidden on home, opens on other screens with controls', (tester) async {
+    await boot(tester);
+    expect(find.byKey(const ValueKey('notch-pill')), findsNothing);
+
+    await tester.tap(find.text('Carro'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('notch-pill')), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('notch-pill')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('notch-panel')), findsOneWidget);
+    expect(find.text('7/15'), findsOneWidget);
+    expect(find.text('Waze'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Aumentar volume'));
+    await tester.pump();
+    expect(find.text('8/15'), findsOneWidget);
+
+    await tester.tap(find.text('Waze'));
+    await tester.pumpAndSettle();
+    expect(system.launched, ['com.waze']);
+    expect(find.byKey(const ValueKey('notch-panel')), findsNothing, reason: 'closes');
+
+    // Back home from the notch: the pill goes away.
+    await tester.tap(find.byKey(const ValueKey('notch-pill')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Início'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('notch-pill')), findsNothing);
+    expect(find.text('Adicionar foto'), findsOneWidget);
+  });
+
+  testWidgets('notch closes by itself after a while', (tester) async {
+    await boot(tester);
+    await tester.tap(find.text('Música'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('notch-pill')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('notch-panel')), findsOneWidget);
+    await tester.pump(const Duration(seconds: 11));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('notch-panel')), findsNothing);
   });
 }

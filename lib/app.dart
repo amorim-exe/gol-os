@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'core/route_tracker.dart';
 import 'core/theme.dart';
 import 'screens/car/car_screen.dart';
 import 'screens/home/home_screen.dart';
@@ -9,6 +10,7 @@ import 'screens/music/now_playing_screen.dart';
 import 'screens/music/playlist_screen.dart';
 import 'screens/obd/obd_screen.dart';
 import 'screens/settings/settings_screen.dart';
+import 'widgets/notch.dart';
 
 /// Root widget. Expects [ServiceLocator.init] to have run.
 class G5OS extends StatelessWidget {
@@ -20,6 +22,9 @@ class G5OS extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       title: 'Gol',
       theme: G5Theme.build(),
+      navigatorKey: appNavigatorKey,
+      navigatorObservers: [routeTracker],
+      builder: (context, child) => Notch(child: child ?? const SizedBox.shrink()),
       initialRoute: '/',
       routes: {
         '/': (_) => const HomeScreen(),
