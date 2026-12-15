@@ -2,11 +2,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:golmulti/app.dart';
 import 'package:golmulti/service/navigation_launcher.dart';
 import 'package:golmulti/service/service_locator.dart';
+import 'package:golmulti/service/trip_service.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'fake_location.dart';
+
 void main() {
   final launched = <Uri>[];
+  late FakeLocation gps;
 
   Future<void> boot(WidgetTester tester, [Map<String, Object> prefs = const {}]) async {
     // Typical 1024x600 head unit, landscape.
@@ -16,8 +20,11 @@ void main() {
 
     SharedPreferences.setMockInitialValues(prefs);
     launched.clear();
+    gps = FakeLocation();
     await ServiceLocator().init(
       prefs: await SharedPreferences.getInstance(),
+      location: gps,
+      liveMap: false,
       navigation: NavigationLauncher(
         launch: (uri) async {
           launched.add(uri);
@@ -29,19 +36,47 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('dashboard shows clock, city and the four shortcuts', (tester) async {
+  testWidgets('dashboard shows clock, city, dock and honest empty readings', (tester) async {
     await boot(tester);
-    expect(find.text('São Paulo'), findsOneWidget);
-    expect(find.text('G5 OS'), findsOneWidget);
+    expect(find.textContaining('São Paulo · '), findsOneWidget);
     for (final label in ['Música', 'Mapas', 'Carro', 'Config']) {
       expect(find.text(label), findsOneWidget);
     }
-    expect(find.textContaining(RegExp(r'^\d{2}:\d{2}$')), findsOneWidget);
+    expect(find.text('Nenhuma música'), findsOneWidget);
+    expect(find.text('Para onde?'), findsOneWidget);
+    expect(find.text('OBD'), findsOneWidget);
+    // No GPS fix and no OBD-II yet: gauges show a dash, not made-up numbers.
+    expect(find.text('Procurando GPS'), findsOneWidget);
+    expect(find.text('—'), findsNWidgets(5)); // speed, rpm, battery, engine, oil
+    expect(find.text('Registre a troca de óleo na tela Carro'), findsOneWidget);
   });
 
-  testWidgets('dashboard warns when the oil change is overdue', (tester) async {
+  testWidgets('dashboard shows live GPS speed and trip distance', (tester) async {
+    await boot(tester);
+    await ServiceLocator().trip.start();
+    final t0 = DateTime(2026, 12, 15, 8);
+    gps.controller.add(TripSample(latitude: -23.55, longitude: -46.63, speedMps: 0, time: t0));
+    gps.controller.add(
+      TripSample(
+        latitude: -23.56,
+        longitude: -46.63,
+        speedMps: 16.7,
+        time: t0.add(const Duration(seconds: 60)),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(find.text('GPS ativo'), findsOneWidget);
+    expect(find.text('60'), findsWidgets); // km/h on the dial (and max)
+    expect(find.text('1,1'), findsOneWidget); // ~1.1 km driven
+  });
+
+  testWidgets('dashboard flags an overdue oil change', (tester) async {
     await boot(tester, {'lastOilChangeKm': 100000, 'odometerKm': 111000});
-    expect(find.text('Troca de óleo atrasada em 1.000 km'), findsOneWidget);
+    expect(find.text('Troca atrasada'), findsOneWidget);
+    expect(find.text('-1.000'), findsOneWidget);
+    expect(find.text('0%'), findsOneWidget);
   });
 
   testWidgets('music screen with an empty library explains how to add songs', (tester) async {
@@ -139,6 +174,9 @@ void main() {
 
     await tester.pageBack();
     await tester.pumpAndSettle();
-    expect(find.textContaining(RegExp(r'(AM|PM)$')), findsOneWidget);
+    expect(
+      find.byWidgetPredicate((w) => w is Text && (w.data == 'AM' || w.data == 'PM')),
+      findsOneWidget,
+    );
   });
 }

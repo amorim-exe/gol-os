@@ -27,6 +27,17 @@ class VehicleService extends ChangeNotifier {
 
   int? get nextOilChangeKm => lastOilChangeKm == null ? null : lastOilChangeKm! + oilIntervalKm;
 
+  /// Share of the oil interval already driven (0 = just changed, >1 = overdue).
+  double? get oilLifeUsed {
+    final last = lastOilChangeKm;
+    final odo = odometerKm;
+    if (last == null || odo == null) return null;
+    return (odo - last) / oilIntervalKm;
+  }
+
+  /// No OBD-II reader yet: engine data (RPM, battery, coolant) is unavailable.
+  bool get obdConnected => false;
+
   /// Km left until the next oil change; negative when overdue.
   int? get kmToOilChange =>
       (nextOilChangeKm == null || odometerKm == null) ? null : nextOilChangeKm! - odometerKm!;

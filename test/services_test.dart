@@ -43,6 +43,8 @@ void main() {
       expect(formatDuration(const Duration(hours: 1, minutes: 2, seconds: 3)), '1:02:03');
       expect(formatKm(123456), '123.456 km');
       expect(formatKm(950), '950 km');
+      expect(formatKm(-100), '-100 km');
+      expect(formatKm(-1500), '-1.500 km');
     });
   });
 

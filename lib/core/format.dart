@@ -43,6 +43,7 @@ String formatDuration(Duration d) {
 }
 
 String formatKm(int km) {
+  if (km < 0) return '-${formatKm(-km)}';
   final s = km.toString();
   final buf = StringBuffer();
   for (var i = 0; i < s.length; i++) {
@@ -51,3 +52,30 @@ String formatKm(int km) {
   }
   return '$buf km';
 }
+
+/// 12.43 -> "12,4" (one decimal, Brazilian comma).
+String formatDecimal(double v) => v.toStringAsFixed(1).replaceAll('.', ',');
+
+/// 3h 07m, or 7m under an hour.
+String formatHm(Duration d) =>
+    d.inHours > 0 ? '${d.inHours}h ${twoDigits(d.inMinutes.remainder(60))}m' : '${d.inMinutes}m';
+
+const _shortMonths = [
+  'jan',
+  'fev',
+  'mar',
+  'abr',
+  'mai',
+  'jun',
+  'jul',
+  'ago',
+  'set',
+  'out',
+  'nov',
+  'dez',
+];
+const _shortWeekdays = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
+
+/// "Ter, 15 dez"
+String formatShortDate(DateTime t) =>
+    '${_shortWeekdays[t.weekday - 1]}, ${t.day} ${_shortMonths[t.month - 1]}';
