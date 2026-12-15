@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'package:just_audio_media_kit/just_audio_media_kit.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
@@ -7,6 +8,9 @@ import 'service/service_locator.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // just_audio has no Windows backend of its own: use media_kit there.
+  // Android keeps its native player.
+  JustAudioMediaKit.ensureInitialized();
 
   await SystemChrome.setPreferredOrientations([
     DeviceOrientation.landscapeLeft,
