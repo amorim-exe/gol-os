@@ -7,6 +7,7 @@ import 'screens/maps/maps_screen.dart';
 import 'screens/music/music_screen.dart';
 import 'screens/music/now_playing_screen.dart';
 import 'screens/music/playlist_screen.dart';
+import 'screens/obd/obd_screen.dart';
 import 'screens/settings/settings_screen.dart';
 
 /// Root widget. Expects [ServiceLocator.init] to have run.
@@ -27,6 +28,7 @@ class G5OS extends StatelessWidget {
         '/maps': (_) => const MapsScreen(),
         '/car': (_) => const CarScreen(),
         '/settings': (_) => const SettingsScreen(),
+        '/obd': (_) => const ObdScreen(),
       },
       onGenerateRoute: (settings) {
         if (settings.name == '/playlist' && settings.arguments is String) {

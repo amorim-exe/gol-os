@@ -54,6 +54,13 @@ class SettingsScreen extends StatelessWidget {
               value: s.workAddress,
               onEdit: s.setWorkAddress,
             ),
+            const _Header('Carro'),
+            ListTile(
+              title: const Text('Adaptador OBD-II'),
+              subtitle: const Text('Rotação, temperatura e bateria via Bluetooth'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.pushNamed(context, '/obd'),
+            ),
             const _Header('Sobre'),
             const ListTile(
               title: Text('G5 OS'),

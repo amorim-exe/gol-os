@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golmulti/app.dart';
+import 'package:golmulti/obd/obd_transport.dart';
 import 'package:golmulti/service/navigation_launcher.dart';
 import 'package:golmulti/service/service_locator.dart';
 import 'package:golmulti/service/trip_service.dart';
@@ -7,12 +8,18 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_location.dart';
+import 'fake_obd.dart';
 
 void main() {
   final launched = <Uri>[];
   late FakeLocation gps;
+  late FakeElm obdFake;
 
-  Future<void> boot(WidgetTester tester, [Map<String, Object> prefs = const {}]) async {
+  Future<void> boot(
+    WidgetTester tester, [
+    Map<String, Object> prefs = const {},
+    bool obdAvailable = true,
+  ]) async {
     // Typical 1024x600 head unit, landscape.
     tester.view.physicalSize = const Size(1024, 600);
     tester.view.devicePixelRatio = 1;
@@ -21,9 +28,11 @@ void main() {
     SharedPreferences.setMockInitialValues(prefs);
     launched.clear();
     gps = FakeLocation();
+    obdFake = FakeElm(available: obdAvailable);
     await ServiceLocator().init(
       prefs: await SharedPreferences.getInstance(),
       location: gps,
+      obdTransport: obdFake,
       liveMap: false,
       navigation: NavigationLauncher(
         launch: (uri) async {
@@ -178,5 +187,43 @@ void main() {
       find.byWidgetPredicate((w) => w is Text && (w.data == 'AM' || w.data == 'PM')),
       findsOneWidget,
     );
+  });
+
+  testWidgets('dashboard shows engine data from the OBD-II adapter', (tester) async {
+    await boot(tester);
+    final obd = ServiceLocator().obd;
+    await tester.runAsync(() async {
+      await obd.connect(const BtDevice('OBDII', 'AA:BB'), poll: false);
+      await obd.pollOnce();
+    });
+    await tester.pump();
+
+    expect(find.text('1726'), findsOneWidget); // rpm dial
+    expect(find.text('60'), findsWidgets); // speed from the car's sensor
+    expect(find.text('83'), findsOneWidget); // coolant °C
+    expect(find.text('14,2'), findsOneWidget); // battery V
+    expect(find.text('Injeção'), findsOneWidget); // check engine light on
+    await obd.disconnect();
+  });
+
+  testWidgets('OBD screen lists paired adapters first', (tester) async {
+    await boot(tester);
+    await tester.tap(find.text('OBD'));
+    await tester.pumpAndSettle();
+    expect(find.text('Desconectado'), findsOneWidget);
+    final adapter = tester.getTopLeft(find.text('OBDII'));
+    final headset = tester.getTopLeft(find.text('Fone JBL'));
+    expect(adapter.dy, lessThan(headset.dy));
+    expect(find.textContaining('Somente leitura'), findsOneWidget);
+  });
+
+  testWidgets('OBD screen explains when Bluetooth OBD is unavailable', (tester) async {
+    await boot(tester, const {}, false);
+    await tester.tap(find.text('Config'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Adaptador OBD-II'), 200);
+    await tester.tap(find.text('Adaptador OBD-II'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('funciona na central Android'), findsOneWidget);
   });
 }

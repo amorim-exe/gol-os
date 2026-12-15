@@ -27,7 +27,7 @@ class VehiclePanel extends StatelessWidget {
     return Panel(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
       child: ListenableBuilder(
-        listenable: Listenable.merge([sl.trip, sl.vehicle, sl.settings]),
+        listenable: Listenable.merge([sl.trip, sl.vehicle, sl.settings, sl.obd]),
         builder: (context, _) {
           final (gpsColor, gpsLabel) = gpsIndicator(sl.trip.status);
           return Column(
@@ -38,6 +38,12 @@ class VehiclePanel extends StatelessWidget {
                   Flexible(
                     child: StatusPill(color: gpsColor, label: gpsLabel),
                   ),
+                  if (sl.obd.data.checkEngine == true) ...[
+                    const SizedBox(width: 8),
+                    const Flexible(
+                      child: StatusPill(color: G5Theme.danger, label: 'Injeção'),
+                    ),
+                  ],
                   const SizedBox(width: 10),
                   const Expanded(child: _Clock()),
                 ],
@@ -152,14 +158,27 @@ class _Readings extends StatelessWidget {
       MaintenanceStatus.overdue => G5Theme.danger,
       MaintenanceStatus.unknown => G5Theme.textMuted,
     };
-    final obd = vehicle.obdConnected;
+    final obd = ServiceLocator().obd.data;
+    final battery = obd.batteryV;
+    final coolant = obd.coolantC;
     return Row(
       children: [
         Expanded(
-          child: _Reading(label: 'Bateria', value: obd ? '' : '—', unit: 'V'),
+          child: _Reading(
+            label: 'Bateria',
+            value: battery == null ? '—' : formatDecimal(battery),
+            unit: 'V',
+            // Below ~12 V with the engine running the alternator may be failing.
+            color: battery != null && battery < 11.8 ? G5Theme.warn : null,
+          ),
         ),
         Expanded(
-          child: _Reading(label: 'Motor', value: obd ? '' : '—', unit: '°C'),
+          child: _Reading(
+            label: 'Motor',
+            value: coolant == null ? '—' : coolant.round().toString(),
+            unit: '°C',
+            color: coolant != null && coolant >= 105 ? G5Theme.danger : null,
+          ),
         ),
         Expanded(
           child: _Reading(

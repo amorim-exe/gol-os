@@ -4,6 +4,7 @@ import '../../core/theme.dart';
 import '../../service/service_locator.dart';
 import '../../service/trip_service.dart';
 import '../../widgets/panel.dart';
+import '../obd/obd_screen.dart';
 import 'vehicle_panel.dart';
 
 /// Bottom bar: media controls, app shortcuts and connection status.
@@ -176,16 +177,17 @@ class _Status extends StatelessWidget {
   Widget build(BuildContext context) {
     final sl = ServiceLocator();
     return ListenableBuilder(
-      listenable: Listenable.merge([sl.trip, sl.vehicle]),
+      listenable: Listenable.merge([sl.trip, sl.obd]),
       builder: (context, _) {
         final gps = gpsIndicator(sl.trip.status);
         return Row(
           mainAxisAlignment: MainAxisAlignment.end,
           children: [
             Flexible(
-              child: StatusPill(
-                color: sl.vehicle.obdConnected ? G5Theme.ok : G5Theme.danger,
-                label: 'OBD',
+              child: InkWell(
+                borderRadius: BorderRadius.circular(30),
+                onTap: () => Navigator.pushNamed(context, '/obd'),
+                child: StatusPill(color: obdIndicator(sl.obd.state).$1, label: 'OBD'),
               ),
             ),
             const SizedBox(width: 8),

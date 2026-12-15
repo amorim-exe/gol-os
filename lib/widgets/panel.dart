@@ -16,15 +16,16 @@ class Panel extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: padding,
+  // A Material (not a decorated box) so list tiles and buttons inside show
+  // their touch feedback.
+  Widget build(BuildContext context) => Material(
+    color: color,
     clipBehavior: Clip.antiAlias,
-    decoration: BoxDecoration(
-      color: color,
+    shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(22),
-      border: Border.all(color: Colors.white.withValues(alpha: 0.04)),
+      side: BorderSide(color: Colors.white.withValues(alpha: 0.04)),
     ),
-    child: child,
+    child: Padding(padding: padding, child: child),
   );
 }
 

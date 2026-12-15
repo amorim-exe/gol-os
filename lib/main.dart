@@ -18,6 +18,7 @@ Future<void> main() async {
   final sl = ServiceLocator();
   await sl.init();
   sl.trip.start(); // GPS: asks for location permission on first run
+  sl.obd.autoConnect(); // reconnects to the last OBD-II adapter, if any
 
   void applyWakelock() => WakelockPlus.toggle(enable: sl.settings.keepScreenOn);
   applyWakelock();

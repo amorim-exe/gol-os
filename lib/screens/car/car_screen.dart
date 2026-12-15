@@ -15,7 +15,19 @@ class CarScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final vehicle = ServiceLocator().vehicle;
     return Scaffold(
-      appBar: AppBar(title: const Text('Carro')),
+      appBar: AppBar(
+        title: const Text('Carro'),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 16),
+            child: FilledButton.tonalIcon(
+              onPressed: () => Navigator.pushNamed(context, '/obd'),
+              icon: const Icon(Icons.bluetooth),
+              label: const Text('OBD-II'),
+            ),
+          ),
+        ],
+      ),
       body: ListenableBuilder(
         listenable: vehicle,
         builder: (context, _) {

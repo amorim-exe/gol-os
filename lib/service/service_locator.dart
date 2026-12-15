@@ -5,7 +5,9 @@ import '../repository/playlist_repository_impl.dart';
 import '../repository/track_repository_impl.dart';
 import 'geolocator_provider.dart';
 import 'library_service.dart';
+import '../obd/obd_transport.dart';
 import 'navigation_launcher.dart';
+import 'obd_service.dart';
 import 'player_service.dart';
 import 'playlist_service.dart';
 import 'settings_service.dart';
@@ -23,6 +25,7 @@ class ServiceLocator {
   late SettingsService settings;
   late VehicleService vehicle;
   late TripService trip;
+  late ObdService obd;
   late NavigationLauncher navigation;
 
   /// Download map tiles. Off in widget tests, which have no network.
@@ -32,6 +35,7 @@ class ServiceLocator {
     SharedPreferences? prefs,
     NavigationLauncher? navigation,
     LocationProvider? location,
+    ObdTransport? obdTransport,
     bool liveMap = true,
   }) async {
     final p = prefs ?? await SharedPreferences.getInstance();
@@ -41,6 +45,7 @@ class ServiceLocator {
     settings = SettingsService(p);
     vehicle = VehicleService(p);
     trip = TripService(location ?? GeolocatorProvider());
+    obd = ObdService(obdTransport ?? PlatformBluetoothTransport(), p);
     this.navigation = navigation ?? NavigationLauncher();
     this.liveMap = liveMap;
   }

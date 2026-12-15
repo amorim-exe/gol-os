@@ -18,21 +18,23 @@ class GaugesPanel extends StatelessWidget {
     return Panel(
       padding: const EdgeInsets.fromLTRB(10, 14, 10, 8),
       child: ListenableBuilder(
-        listenable: sl.trip,
+        listenable: Listenable.merge([sl.trip, sl.obd]),
         builder: (context, _) {
           final hasGps = sl.trip.status == GpsStatus.active;
+          // The car's own speed sensor wins over the GPS when OBD is connected.
+          final speed = sl.obd.data.speedKmh ?? (hasGps ? sl.trip.speedKmh : null);
           return Row(
             children: [
               Expanded(
                 child: Center(
-                  child: ArcGauge(value: hasGps ? sl.trip.speedKmh : null, max: 180, unit: 'km/h'),
+                  child: ArcGauge(value: speed, max: 180, unit: 'km/h'),
                 ),
               ),
               const SizedBox(width: 6),
               Expanded(
                 child: Center(
                   child: ArcGauge(
-                    value: null, // needs OBD-II
+                    value: sl.obd.data.rpm,
                     max: 7000,
                     unit: 'rpm',
                     colors: const [G5Theme.warn, G5Theme.danger],
