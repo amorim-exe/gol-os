@@ -4,6 +4,7 @@ import '../../core/theme.dart';
 import '../../service/service_locator.dart';
 import '../../service/settings_service.dart';
 import '../../widgets/dialogs.dart';
+import '../../widgets/external_media_setup.dart';
 import '../maps/maps_screen.dart';
 
 const appVersion = '1.0.0';
@@ -54,6 +55,8 @@ class SettingsScreen extends StatelessWidget {
               value: s.workAddress,
               onEdit: s.setWorkAddress,
             ),
+            const _Header('Música'),
+            const ExternalMediaTile(),
             const _Header('Carro'),
             ListTile(
               title: const Text('Adaptador OBD-II'),

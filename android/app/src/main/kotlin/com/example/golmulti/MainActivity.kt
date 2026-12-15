@@ -5,10 +5,19 @@ import io.flutter.embedding.engine.FlutterEngine
 
 class MainActivity : FlutterActivity() {
     private var bluetooth: BluetoothSerial? = null
+    private var media: ExternalMedia? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        bluetooth = BluetoothSerial(this, flutterEngine.dartExecutor.binaryMessenger)
+        val messenger = flutterEngine.dartExecutor.binaryMessenger
+        bluetooth = BluetoothSerial(this, messenger)
+        media = ExternalMedia(this, messenger)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // The user may have just allowed media access in the system settings.
+        media?.start()
     }
 
     override fun onRequestPermissionsResult(
@@ -23,6 +32,8 @@ class MainActivity : FlutterActivity() {
     override fun onDestroy() {
         bluetooth?.dispose()
         bluetooth = null
+        media?.stop()
+        media = null
         super.onDestroy()
     }
 }

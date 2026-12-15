@@ -5,7 +5,9 @@ import '../../core/theme.dart';
 import '../../entity/track_entity.dart';
 import '../../service/library_service.dart';
 import '../../service/service_locator.dart';
+import '../../service/external_media_service.dart';
 import '../../widgets/dialogs.dart';
+import '../../widgets/external_media_setup.dart';
 import '../../widgets/mini_player.dart';
 import 'track_tile.dart';
 
@@ -67,6 +69,17 @@ class _MusicScreenState extends State<MusicScreen> {
                 )
               : const Text('Música'),
           actions: [
+            // Shortcut to allow the phone's Bluetooth music, until it's allowed.
+            ListenableBuilder(
+              listenable: _sl.externalMedia,
+              builder: (context, _) => _sl.externalMedia.access == ExternalMediaAccess.denied
+                  ? IconButton(
+                      tooltip: 'Música do celular',
+                      icon: const Icon(Icons.bluetooth_audio),
+                      onPressed: () => showExternalMediaSetup(context),
+                    )
+                  : const SizedBox.shrink(),
+            ),
             IconButton(
               tooltip: _searching ? 'Fechar busca' : 'Buscar',
               icon: Icon(_searching ? Icons.close : Icons.search),

@@ -8,12 +8,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_location.dart';
+import 'fake_media.dart';
 import 'fake_obd.dart';
 
 void main() {
   final launched = <Uri>[];
   late FakeLocation gps;
   late FakeElm obdFake;
+  late FakeExternalMedia media;
 
   Future<void> boot(
     WidgetTester tester, [
@@ -29,10 +31,12 @@ void main() {
     launched.clear();
     gps = FakeLocation();
     obdFake = FakeElm(available: obdAvailable);
+    media = FakeExternalMedia();
     await ServiceLocator().init(
       prefs: await SharedPreferences.getInstance(),
       location: gps,
       obdTransport: obdFake,
+      externalMediaSource: media,
       liveMap: false,
       navigation: NavigationLauncher(
         launch: (uri) async {
@@ -219,5 +223,47 @@ void main() {
     await tester.tap(find.text('Adaptador OBD-II'));
     await tester.pumpAndSettle();
     expect(find.textContaining('funciona na central Android'), findsOneWidget);
+  });
+
+  testWidgets('dock shows and controls the phone music over Bluetooth', (tester) async {
+    await boot(tester);
+    await ServiceLocator().externalMedia.start();
+    media.controller.add(FakeExternalMedia.bluetoothTrack());
+    await tester.pump(); // deliver the event
+    await tester.pump();
+
+    expect(find.text('TEMPO PERDIDO'), findsOneWidget);
+    expect(find.text('Legião Urbana · Música BT'), findsOneWidget);
+    expect(find.text('Nenhuma música'), findsNothing);
+
+    await tester.tap(find.byTooltip('Pausar'));
+    await tester.tap(find.byTooltip('Próxima'));
+    await tester.pump();
+    expect(media.commands, ['pause', 'next']);
+
+    // Full screen view with album info and progress.
+    await tester.tap(find.text('TEMPO PERDIDO'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text('Tempo Perdido'), findsOneWidget);
+    expect(find.text('Música BT'), findsOneWidget);
+    expect(find.text('5:00'), findsOneWidget);
+  });
+
+  testWidgets('settings ask for access to the phone music', (tester) async {
+    await boot(tester);
+    await ServiceLocator().externalMedia.start();
+    media.controller.add({'access': false});
+    await tester.pump(); // deliver the event
+    await tester.pump();
+
+    await tester.tap(find.text('Config'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Toque para permitir'), 200);
+    await tester.tap(find.text('Toque para permitir'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Abrir configurações'));
+    await tester.pumpAndSettle();
+    expect(media.settingsOpened, 1);
   });
 }

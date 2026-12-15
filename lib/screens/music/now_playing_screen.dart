@@ -3,7 +3,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/format.dart';
 import '../../core/theme.dart';
+import '../../media/external_media.dart';
 import '../../service/service_locator.dart';
+import '../../widgets/now_playing_source.dart';
+import '../../widgets/ticker.dart';
 
 class NowPlayingScreen extends StatelessWidget {
   const NowPlayingScreen({super.key});
@@ -15,9 +18,13 @@ class NowPlayingScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Tocando agora')),
       body: ListenableBuilder(
-        listenable: Listenable.merge([player, sl.library]),
+        listenable: Listenable.merge([player, sl.library, sl.externalMedia]),
         builder: (context, _) {
           final current = player.current;
+          if (current == null || !showsOwnPlayer(player, sl.externalMedia)) {
+            final other = sl.externalMedia.track;
+            if (other != null) return _ExternalNowPlaying(track: other);
+          }
           if (current == null) {
             return const Center(child: Text('Nada tocando', style: TextStyle(fontSize: 22)));
           }
@@ -172,6 +179,158 @@ class _Progress extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+/// Album art when the other app provides it, a generic icon otherwise.
+class ExternalArt extends StatelessWidget {
+  final ExternalTrack track;
+  final double size;
+
+  const ExternalArt({super.key, required this.track, required this.size});
+
+  @override
+  Widget build(BuildContext context) {
+    final art = track.art;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(size * 0.13),
+      child: Container(
+        width: size,
+        height: size,
+        color: G5Theme.surfaceHigh,
+        child: art != null
+            ? Image.memory(art, fit: BoxFit.cover, gaplessPlayback: true)
+            : Icon(
+                track.isBluetooth ? Icons.bluetooth_audio : Icons.music_note,
+                size: size * 0.5,
+                color: G5Theme.accent,
+              ),
+      ),
+    );
+  }
+}
+
+/// What another app is playing: the phone over Bluetooth, Spotify...
+class _ExternalNowPlaying extends StatelessWidget {
+  final ExternalTrack track;
+
+  const _ExternalNowPlaying({required this.track});
+
+  @override
+  Widget build(BuildContext context) {
+    final media = ServiceLocator().externalMedia;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 48, vertical: 16),
+      child: Row(
+        children: [
+          ExternalArt(track: track, size: 220),
+          const SizedBox(width: 48),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      track.isBluetooth ? Icons.bluetooth_audio : Icons.apps,
+                      size: 18,
+                      color: G5Theme.accent,
+                    ),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        track.appName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 16, color: G5Theme.accent),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  track.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w700),
+                ),
+                if (track.artist.isNotEmpty)
+                  Text(
+                    track.artist,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 24, color: G5Theme.textMuted),
+                  ),
+                const SizedBox(height: 24),
+                if (track.duration != null)
+                  Ticker(
+                    builder: (context) {
+                      final total = track.duration!;
+                      final pos = track.positionAt(DateTime.now());
+                      return Column(
+                        children: [
+                          Slider(
+                            value: pos.inMilliseconds.toDouble().clamp(
+                              0,
+                              total.inMilliseconds.toDouble(),
+                            ),
+                            max: total.inMilliseconds.toDouble(),
+                            onChanged: (v) => media.seek(Duration(milliseconds: v.round())),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 24),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  formatDuration(pos),
+                                  style: const TextStyle(fontSize: 18, color: G5Theme.textMuted),
+                                ),
+                                Text(
+                                  formatDuration(total),
+                                  style: const TextStyle(fontSize: 18, color: G5Theme.textMuted),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                const SizedBox(height: 16),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    IconButton(
+                      tooltip: 'Anterior',
+                      iconSize: 52,
+                      icon: const Icon(Icons.skip_previous),
+                      onPressed: track.canSkipPrevious ? media.previous : null,
+                    ),
+                    const SizedBox(width: 24),
+                    IconButton.filled(
+                      tooltip: track.playing ? 'Pausar' : 'Tocar',
+                      iconSize: 60,
+                      style: IconButton.styleFrom(minimumSize: const Size(96, 96)),
+                      icon: Icon(track.playing ? Icons.pause : Icons.play_arrow),
+                      onPressed: media.togglePlay,
+                    ),
+                    const SizedBox(width: 24),
+                    IconButton(
+                      tooltip: 'Próxima',
+                      iconSize: 52,
+                      icon: const Icon(Icons.skip_next),
+                      onPressed: track.canSkipNext ? media.next : null,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
