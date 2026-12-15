@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golmulti/app.dart';
 import 'package:golmulti/obd/obd_transport.dart';
@@ -52,6 +54,8 @@ void main() {
   testWidgets('dashboard shows clock, city, dock and honest empty readings', (tester) async {
     await boot(tester);
     expect(find.text('São Paulo'), findsOneWidget);
+    expect(find.text('Adicionar foto'), findsOneWidget);
+    expect(find.text('Viagem km'), findsOneWidget);
     for (final label in ['Música', 'Mapas', 'Carro', 'Config']) {
       expect(find.text(label), findsOneWidget);
     }
@@ -265,5 +269,15 @@ void main() {
     await tester.tap(find.text('Abrir configurações'));
     await tester.pumpAndSettle();
     expect(media.settingsOpened, 1);
+  });
+
+  testWidgets('dashboard shows the saved photo', (tester) async {
+    final dir = Directory.systemTemp.createTempSync('gol_photo_ui');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final file = File('${dir.path}/foto.png')..writeAsBytesSync([0]);
+    await boot(tester, {'dashboardPhoto': file.path});
+
+    expect(find.text('Adicionar foto'), findsNothing);
+    expect(find.byWidgetPredicate((w) => w is Image && w.image is FileImage), findsOneWidget);
   });
 }

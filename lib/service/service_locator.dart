@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -10,6 +12,7 @@ import '../media/external_media.dart';
 import '../obd/obd_transport.dart';
 import 'navigation_launcher.dart';
 import 'obd_service.dart';
+import 'photo_service.dart';
 import 'player_service.dart';
 import 'playlist_service.dart';
 import 'settings_service.dart';
@@ -29,6 +32,7 @@ class ServiceLocator {
   late TripService trip;
   late ObdService obd;
   late ExternalMediaService externalMedia;
+  late PhotoService photo;
   late NavigationLauncher navigation;
 
   /// Download map tiles. Off in widget tests, which have no network.
@@ -38,12 +42,15 @@ class ServiceLocator {
     SharedPreferences? prefs,
     NavigationLauncher? navigation,
     LocationProvider? location,
+    Future<Directory> Function()? storageDir,
     ObdTransport? obdTransport,
     ExternalMediaSource? externalMediaSource,
     bool liveMap = true,
   }) async {
     final p = prefs ?? await SharedPreferences.getInstance();
-    library = LibraryService(TrackRepositoryImpl(p), getApplicationDocumentsDirectory);
+    final storage = storageDir ?? getApplicationDocumentsDirectory;
+    library = LibraryService(TrackRepositoryImpl(p), storage);
+    photo = PhotoService(p, storage);
     playlists = PlaylistService(PlaylistRepositoryImpl(p));
     player = PlayerService(library);
     settings = SettingsService(p);
